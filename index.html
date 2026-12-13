@@ -1,74 +1,97 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Prototype</title>
+  <title>Main room - Breakout room chat</title>
   <link rel="stylesheet" href="ds/styles.css">
   <link rel="stylesheet" href="app.css">
 </head>
-<body>
-  <div class="app">
+<body data-page="main" data-view="desktop">
 
-    <header class="app-header">
-      <span class="app-product" id="product-name"></span>
-      <div class="app-header-spacer"></div>
-      <button class="ds-btn ds-btn-md ds-btn-secondary ds-btn-borderless ds-btn-icon" data-ds-theme-toggle aria-label="Toggle theme">
-        <ds-icon name="contrast"></ds-icon>
-      </button>
-    </header>
-
-    <aside class="app-sidebar">
-      <!-- Items are rendered from data.js by app.js -->
-      <nav class="app-nav" id="app-nav" aria-label="Main"></nav>
-    </aside>
-
-    <main class="app-main">
-      <div class="app-content">
-        <h1 class="app-page-title">Home</h1>
-
-        <section class="app-card">
-          <h2 class="app-card-title">Project details</h2>
-          <p class="app-card-text">Name your project and choose who can see it.</p>
-
-          <div class="ds-composed-input">
-            <label class="ds-form-label" for="project-name">Project name</label>
-            <input class="ds-input ds-input-md" id="project-name">
-          </div>
-
-          <div class="ds-composed-input">
-            <label class="ds-form-label" for="visibility">Visibility</label>
-            <div class="ds-select-wrapper" id="visibility-select">
-              <button class="ds-select" id="visibility" aria-haspopup="listbox">
-                <span></span>
-                <ds-icon class="ds-select-chevron" name="chevron-down" size="16"></ds-icon>
-              </button>
-              <!-- Options are rendered from data.js by app.js -->
-              <div class="ds-select-menu" role="listbox"></div>
-            </div>
-          </div>
-
-          <div class="app-actions">
-            <button class="ds-btn ds-btn-md ds-btn-primary" data-ds-open="save-modal">Save changes</button>
-          </div>
-        </section>
-      </div>
-    </main>
-
+  <!-- Prototype-only controls: not part of the product UI -->
+  <div class="app-proto-bar" role="region" aria-label="Prototype controls">
+    <span class="app-proto-label">Prototype</span>
+    <div class="ds-segmented-container" role="radiogroup" aria-label="Screen" id="screen-switch">
+      <button class="ds-segmented-button" role="radio" aria-checked="true" data-value="main"><span>Main room</span></button>
+      <button class="ds-segmented-button" role="radio" aria-checked="false" data-value="breakout"><span>Breakout room</span></button>
+    </div>
+    <div class="ds-segmented-container" role="radiogroup" aria-label="View" id="view-switch">
+      <button class="ds-segmented-button" role="radio" aria-checked="true" data-value="desktop"><ds-icon class="ds-segmented-icon" name="desktop"></ds-icon><span>Desktop</span></button>
+      <button class="ds-segmented-button" role="radio" aria-checked="false" data-value="mobile"><ds-icon class="ds-segmented-icon" name="mobile"></ds-icon><span>Mobile</span></button>
+    </div>
+    <div class="app-proto-spacer"></div>
+    <button class="ds-btn ds-btn-md ds-btn-secondary" data-ds-open="join-modal"><ds-icon name="breakout"></ds-icon> Assign me to a breakout room</button>
+    <button class="ds-btn ds-btn-md ds-btn-secondary ds-btn-borderless ds-btn-icon" data-ds-theme-toggle aria-label="Toggle theme">
+      <ds-icon name="contrast"></ds-icon>
+    </button>
   </div>
 
-  <!-- Modal: ds.js opens it from data-ds-open and closes it only from data-ds-close inside the dialog (static modal) -->
-  <div class="ds-modal ds-modal-md" id="save-modal" hidden>
-    <div class="ds-modal-backdrop"></div>
-    <div class="ds-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
-      <div class="ds-modal-header"><h2 class="ds-modal-title" id="save-modal-title">Save changes</h2></div>
-      <div class="ds-modal-body">
-        <p class="app-modal-text" id="save-summary"></p>
+  <div class="app-proto-stage">
+    <div class="app-frame" id="frame" data-view="desktop">
+
+      <!-- ===== Main room: Live stage ===== -->
+      <div class="app-ev">
+
+        <header class="app-ev-header">
+          <ds-icon name="live-broadcast"></ds-icon>
+          <span class="app-ev-name" id="event-name"></span>
+          <span class="ds-initials ds-initials-md ds-initials-round" id="me-avatar"></span>
+        </header>
+
+        <!-- Shown after "Not now" in the join modal -->
+        <div class="app-ev-alert" id="assign-alert" hidden>
+          <div class="ds-alert ds-alert-info">
+            <span class="ds-alert-icon"><ds-icon name="info"></ds-icon></span>
+            <span class="ds-alert-text">You are assigned to Room 1.</span>
+            <a class="ds-alert-link" href="breakout.html" data-action="join-room">Join room</a>
+          </div>
+        </div>
+
+        <main class="app-ev-stage">
+          <div class="app-stage-video">
+            <!-- Speaker tiles are rendered from data.js by app.js -->
+            <div class="app-stage-tiles" id="stage-tiles"></div>
+            <span class="ds-badge-live app-stage-live">Live</span>
+            <div class="app-stage-controls">
+              <button class="ds-btn-circular ds-btn-circular-sm" aria-label="Turn camera on"><ds-icon name="camera-off"></ds-icon></button>
+              <button class="ds-btn-circular ds-btn-circular-sm" aria-label="Unmute"><ds-icon name="microphone-muted"></ds-icon></button>
+              <button class="ds-btn-circular ds-btn-circular-sm" aria-label="Raise hand"><ds-icon name="hand"></ds-icon></button>
+            </div>
+          </div>
+          <div class="app-stage-footer">
+            <span class="app-stage-footer-label">On stage</span>
+            <button class="ds-btn ds-btn-sm ds-btn-secondary ds-btn-borderless"><ds-icon name="double-chevron-down" size="16"></ds-icon> Session details</button>
+          </div>
+        </main>
+
+        <!-- Chat panel: rendered by app.js -->
+        <aside class="app-panel" id="panel" aria-label="Live stage"></aside>
+
+        <!-- Side menu: kept as it is today (out of scope for this design) -->
+        <nav class="app-rail" aria-label="Event menu">
+          <button class="app-rail-item" type="button"><span class="app-rail-icon"><ds-icon name="notification"></ds-icon></span>Updates</button>
+          <button class="app-rail-item" type="button" aria-current="true" data-action="open-panel"><span class="app-rail-icon"><ds-icon name="bolt"></ds-icon></span>Live stage</button>
+          <button class="app-rail-item" type="button"><span class="app-rail-icon"><ds-icon name="chat"></ds-icon></span>Private chat</button>
+          <button class="app-rail-item app-rail-more" type="button" aria-label="More"><span class="app-rail-icon"><ds-icon name="more-horizontal"></ds-icon></span></button>
+        </nav>
       </div>
-      <div class="ds-modal-footer">
-        <button class="ds-btn ds-btn-md ds-btn-secondary ds-btn-borderless" data-ds-close>Cancel</button>
-        <button class="ds-btn ds-btn-md ds-btn-primary" data-ds-close data-action="confirm-save">Save</button>
+
+      <!-- Modal: the moderator assigned the attendee to a breakout room -->
+      <div class="ds-modal ds-modal-sm" id="join-modal" hidden>
+        <div class="ds-modal-backdrop"></div>
+        <div class="ds-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="join-modal-title">
+          <div class="ds-modal-header"><h2 class="ds-modal-title" id="join-modal-title">Join Room 1</h2></div>
+          <div class="ds-modal-body">
+            <p class="app-modal-text">The moderator assigned you to a breakout room. While you are there, the chat shows only Room 1. The Live stage chat comes back when you return to the main room.</p>
+          </div>
+          <div class="ds-modal-footer">
+            <button class="ds-btn ds-btn-md ds-btn-secondary ds-btn-borderless" data-ds-close data-action="join-later">Not now</button>
+            <button class="ds-btn ds-btn-md ds-btn-primary" data-ds-close data-action="join-room">Join room</button>
+          </div>
+        </div>
       </div>
+
     </div>
   </div>
 
@@ -77,6 +100,6 @@
   <script src="data.js"></script>
   <script src="app.js"></script>
   <!-- Reviewer comments (press C), saved to the shared Google Sheet. Set data-project to this prototype's repo name. -->
-  <script src="comments.js" data-project="prototype-template" data-endpoint="https://script.google.com/macros/s/AKfycbyXX35v4ge2cgagItt0W_ecKSt08J_DyTQ9qR_MZCkiCiLQSXnNM7LnQUSHapIM0LY/exec"></script>
+  <script src="comments.js" data-project="Breakout-room-chat-" data-endpoint="https://script.google.com/macros/s/AKfycbyXX35v4ge2cgagItt0W_ecKSt08J_DyTQ9qR_MZCkiCiLQSXnNM7LnQUSHapIM0LY/exec"></script>
 </body>
 </html>

@@ -1,134 +1,813 @@
-/* app.css - layout styles for the starter page.
+/* app.css - styles for the breakout room chat prototype.
    DS tokens only (var(--ds-*)); no raw colors, spacing or font sizes.
-   Class names start with "app-" so they never collide with the DS ("ds-"). */
+   Class names start with "app-" so they never collide with the DS ("ds-").
+   The DS has no layout, chat, video or navigation components, so everything
+   below marked "Prototype-only" is built from tokens and is a DS candidate. */
 
 :root {
-  /* 4 x 64px = 256px, built from a token so no raw value is needed */
-  --app-sidebar-width: calc(var(--ds-space-16) * 4);
-  --app-content-max-width: calc(var(--ds-space-16) * 12);
+  --app-panel-width: calc(var(--ds-space-16) * 5);              /* 320px */
+  --app-rail-width: calc(var(--ds-space-16) + var(--ds-space-3)); /* 76px */
+  --app-phone-width: calc(var(--ds-space-16) * 6);              /* 384px */
+  --app-phone-height: calc(var(--ds-space-16) * 13);            /* 832px */
+  --app-avatar-slot: calc(var(--ds-space-8) + var(--ds-space-1)); /* 36px, same as ds-initials-md */
+}
+
+html,
+body {
+  height: 100%;
 }
 
 body {
   margin: 0;
+  display: flex;
+  flex-direction: column;
   background: var(--ds-background);
   color: var(--ds-tone-1);
+  font-family: var(--ds-font-family);
   font-size: var(--ds-font-size-4);
   line-height: var(--ds-line-height-20);
 }
 
-/* ===== Page layout: header on top, sidebar left, main right ===== */
-.app {
-  display: grid;
-  grid-template-columns: var(--app-sidebar-width) 1fr;
-  grid-template-rows: auto 1fr;
-  grid-template-areas:
-    "header header"
-    "sidebar main";
-  min-height: 100vh;
-}
-
-.app-header {
-  grid-area: header;
+/* ===== Prototype-only: control bar and device frame (not product UI) ===== */
+.app-proto-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--ds-space-4);
-  padding: var(--ds-space-3) var(--ds-space-6);
+  gap: var(--ds-space-2) var(--ds-space-4);
+  padding: var(--ds-space-2) var(--ds-space-4);
+  background: var(--ds-paper);
   border-bottom: 1px solid var(--ds-tone-5);
 }
 
-.app-product {
+.app-proto-label {
+  color: var(--ds-tone-2);
+  font-size: var(--ds-font-size-2);
+  font-weight: var(--ds-font-weight-bold);
+  text-transform: uppercase;
+}
+
+.app-proto-spacer {
+  flex: 1;
+}
+
+.app-proto-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+}
+
+body[data-view="mobile"] .app-proto-stage {
+  padding: var(--ds-space-4);
+  background: var(--ds-tone-7);
+}
+
+/* The frame is a size container: the product layout follows the frame's width,
+   so "Mobile" works on a desktop screen and a real phone gets it automatically.
+   It also keeps modals inside the frame. */
+.app-frame {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  container-type: inline-size;
+  container-name: frame;
+  background: var(--ds-background);
+}
+
+.app-frame[data-view="mobile"] {
+  flex: 0 0 auto;
+  align-self: center;
+  width: min(100%, var(--app-phone-width));
+  height: min(100%, var(--app-phone-height));
+  border: 1px solid var(--ds-tone-5);
+  border-radius: var(--ds-roundness-3);
+  box-shadow: var(--ds-shadow-floating);
+}
+
+/* Text inside modal bodies */
+.app-modal-text {
+  margin: 0;
+  color: var(--ds-tone-2);
+}
+
+/* ===== Prototype-only: main room layout (DS candidate: page layout) ===== */
+.app-ev {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    "header panel rail"
+    "alert  panel rail"
+    "stage  panel rail";
+}
+
+.app-ev-header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  background: var(--ds-paper);
+}
+
+.app-ev-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--ds-font-size-6);
   font-weight: var(--ds-font-weight-bold);
   line-height: var(--ds-line-height-24);
 }
 
-.app-header-spacer {
-  flex: 1;
+.app-ev-alert {
+  grid-area: alert;
+  padding: var(--ds-space-2) var(--ds-space-4);
 }
 
-.app-sidebar {
-  grid-area: sidebar;
-  padding: var(--ds-space-4) var(--ds-space-3);
-  border-right: 1px solid var(--ds-tone-5);
+.app-ev-alert[hidden] {
+  display: none;
 }
 
-.app-main {
-  grid-area: main;
-  padding: var(--ds-space-8);
-}
-
-.app-content {
-  max-width: var(--app-content-max-width);
-}
-
-/* ===== Sidebar navigation ===== */
-.app-nav {
+.app-ev-stage {
+  grid-area: stage;
   display: flex;
   flex-direction: column;
-  gap: var(--ds-space-1);
+  min-height: 0;
 }
 
-.app-nav-item {
+/* ===== Prototype-only: stage video (DS candidate: video stage) ===== */
+.app-stage-video {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  background: var(--ds-tone-8);
+}
+
+.app-stage-tiles {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ds-space-0-5);
+}
+
+.app-stage-live {
+  position: absolute;
+  top: var(--ds-space-3);
+  right: var(--ds-space-3);
+}
+
+.app-stage-controls {
+  position: absolute;
+  bottom: var(--ds-space-4);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: var(--ds-space-2);
+}
+
+.app-stage-footer {
   display: flex;
   align-items: center;
-  gap: var(--ds-space-3);
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border-radius: var(--ds-roundness-1);
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-2) var(--ds-space-4);
+  background: var(--ds-tone-8);
+}
+
+.app-stage-footer-label {
   color: var(--ds-tone-2);
+  font-size: var(--ds-font-size-2);
   font-weight: var(--ds-font-weight-bold);
-  text-decoration: none;
-  transition: background var(--ds-duration-base);
+  text-transform: uppercase;
 }
 
-.app-nav-item:hover {
+/* ===== Prototype-only: video tile (DS candidate: video tile) ===== */
+.app-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-1);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ds-tone-7);
+}
+
+.app-tile[data-speaking="true"] {
+  outline: var(--ds-space-0-5) solid var(--ds-primary);
+  outline-offset: calc(var(--ds-space-0-5) * -1);
+}
+
+.app-tile-name {
+  position: absolute;
+  top: var(--ds-space-2);
+  left: var(--ds-space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  max-width: calc(100% - var(--ds-space-4));
+  padding: var(--ds-space-0-5) var(--ds-space-2);
+  border-radius: var(--ds-roundness-1);
   background: var(--ds-tone-6);
+  font-size: var(--ds-font-size-2);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: var(--ds-line-height-16);
+  white-space: nowrap;
 }
 
-.app-nav-item:focus-visible {
+.app-tile-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-tile-avatar-sm {
+  display: none;
+}
+
+/* ===== Prototype-only: side menu (DS candidate: sidebar navigation) ===== */
+.app-rail {
+  grid-area: rail;
+  width: var(--app-rail-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-3) 0;
+  background: var(--ds-tone-7);
+  border-left: 1px solid var(--ds-tone-5);
+  box-sizing: border-box;
+}
+
+.app-rail-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-1);
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--ds-roundness-1);
+  color: var(--ds-tone-1);
+  font-family: var(--ds-font-family);
+  font-size: var(--ds-font-size-2);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: var(--ds-line-height-16);
+  cursor: pointer;
+}
+
+.app-rail-item:focus-visible {
   outline: var(--ds-space-0-5) solid var(--ds-primary);
   outline-offset: var(--ds-space-0-5);
 }
 
-.app-nav-item[aria-current="page"] {
-  background: var(--ds-primary-tint-10);
-  color: var(--ds-primary);
+.app-rail-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
+  border: var(--ds-space-0-5) solid transparent;
+  border-radius: 50%;
+  background: var(--ds-tone-5);
+  transition: background var(--ds-duration-base);
 }
 
-/* ===== Main content ===== */
-.app-page-title {
-  margin: 0 0 var(--ds-space-6);
-  font-size: var(--ds-font-size-6);
+.app-rail-item:hover .app-rail-icon {
+  background: var(--ds-tone-4);
+}
+
+.app-rail-item[aria-current="true"] .app-rail-icon {
+  border-color: var(--ds-primary);
+}
+
+.app-rail-more {
+  margin-top: auto;
+}
+
+/* ===== Prototype-only: breakout room layout (DS candidate: page layout) ===== */
+.app-room {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "bar  bar"
+    "main panel";
+}
+
+.app-room-bar {
+  grid-area: bar;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-2) var(--ds-space-4);
+  background: var(--ds-tone-8);
+  border-bottom: 1px solid var(--ds-tone-5);
+}
+
+.app-room-bar-start {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  min-width: 0;
+}
+
+.app-room-time {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  font-size: var(--ds-font-size-3);
   font-weight: var(--ds-font-weight-bold);
-  line-height: var(--ds-line-height-24);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-/* The DS has no card component, so this is prototype-only (DS candidate: Card). */
-.app-card {
-  padding: var(--ds-space-6);
+.app-room-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.app-room-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--ds-space-0-5);
+  background: var(--ds-tone-8);
+}
+
+/* ===== Prototype-only: media toolbar (DS candidate: media toolbar) ===== */
+.app-room-toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-3) var(--ds-space-4);
   background: var(--ds-paper);
-  border: 1px solid var(--ds-tone-5);
-  border-radius: var(--ds-roundness-2);
+  border-top: 1px solid var(--ds-tone-5);
 }
 
-.app-card-title {
-  margin: 0 0 var(--ds-space-1);
+.app-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+.app-toolbar-end {
+  justify-content: flex-end;
+}
+
+.app-toolbar-btn {
+  position: relative;
+  display: inline-flex;
+}
+
+/* ===== Prototype-only: unread counter (DS candidate: counter badge) ===== */
+.app-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--ds-space-4);
+  height: var(--ds-space-4);
+  padding: 0 var(--ds-space-1);
+  border-radius: var(--ds-roundness-2);
+  background: var(--ds-danger);
+  color: var(--ds-danger-text-contrast);
+  font-size: var(--ds-font-size-1);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: var(--ds-line-height-solid);
+}
+
+.app-count[hidden] {
+  display: none;
+}
+
+.app-toolbar-btn .app-count {
+  position: absolute;
+  top: calc(var(--ds-space-1) * -1);
+  right: calc(var(--ds-space-1) * -1);
+}
+
+/* ===== Prototype-only: chat panel (DS candidate: side panel) ===== */
+.app-panel {
+  grid-area: panel;
+  width: var(--app-panel-width);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--ds-paper);
+  border-left: 1px solid var(--ds-tone-5);
+}
+
+.app-panel[hidden] {
+  display: none;
+}
+
+.app-panel-header {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-3) var(--ds-space-3) var(--ds-space-2) var(--ds-space-4);
+}
+
+.app-panel-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
+  border-radius: 50%;
+  background: var(--ds-tone-6);
+}
+
+.app-panel-titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-panel-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--ds-font-size-5);
   font-weight: var(--ds-font-weight-bold);
   line-height: var(--ds-line-height-24);
 }
 
-.app-card-text {
-  margin: 0 0 var(--ds-space-6);
+.app-panel-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ds-tone-2);
+  font-size: var(--ds-font-size-2);
+  line-height: var(--ds-line-height-16);
 }
 
-.app-actions {
+.app-panel-tabs {
+  padding: 0 var(--ds-space-4);
+}
+
+.app-panel-body {
+  flex: 1;
+  min-height: 0;
   display: flex;
+  flex-direction: column;
+}
+
+.app-panel-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4);
+}
+
+/* ===== Prototype-only: chat messages (DS candidate: chat message) ===== */
+.app-chat-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-1);
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-4);
+  color: var(--ds-tone-2);
+  font-size: var(--ds-font-size-3);
+  line-height: var(--ds-line-height-18);
+  text-align: center;
+}
+
+.app-chat-intro-title {
+  color: var(--ds-tone-1);
+  font-size: var(--ds-font-size-4);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: var(--ds-line-height-20);
+}
+
+.app-chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  margin: auto 0 0; /* few messages sit at the bottom, next to the input */
+  padding: 0;
+  list-style: none;
+}
+
+.app-msg {
+  display: flex;
+  align-items: flex-start;
   gap: var(--ds-space-2);
 }
 
-/* Text inside the modal body */
-.app-modal-text {
+/* A follow-up message from the same person: no avatar, tighter spacing */
+.app-msg-follow {
+  margin-top: calc(var(--ds-space-2) * -1);
+}
+
+.app-msg-spacer {
+  flex-shrink: 0;
+  width: var(--app-avatar-slot);
+}
+
+.app-msg-bubble {
+  min-width: 0;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-roundness-2);
+  background: var(--ds-tone-6);
+}
+
+.app-msg-mine .app-msg-bubble {
+  background: var(--ds-primary-tint-20);
+}
+
+.app-msg-author {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ds-space-2);
+  font-weight: var(--ds-font-weight-bold);
+}
+
+.app-msg-time {
+  color: var(--ds-tone-2);
+  font-size: var(--ds-font-size-2);
+  font-weight: var(--ds-font-weight-regular);
+}
+
+.app-msg-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A line in the chat that is not a message: "You joined Room 1" */
+.app-chat-system {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  color: var(--ds-tone-2);
+  font-size: var(--ds-font-size-2);
+  line-height: var(--ds-line-height-16);
+  text-align: center;
+}
+
+.app-chat-system::before,
+.app-chat-system::after {
+  content: "";
+  flex: 1;
+  height: var(--ds-space-0-25);
+  background: var(--ds-tone-5);
+}
+
+/* ===== Prototype-only: message input (DS candidate: chat composer) ===== */
+.app-composer {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-top: 1px solid var(--ds-tone-5);
+}
+
+/* ===== Prototype-only: people list (DS candidate: list item) ===== */
+.app-list-heading {
   margin: 0;
   color: var(--ds-tone-2);
+  font-size: var(--ds-font-size-2);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: var(--ds-line-height-16);
+  text-transform: uppercase;
+}
+
+.app-people {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-person {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+}
+
+.app-person-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--ds-font-weight-bold);
+}
+
+.app-person-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin-left: auto;
+  color: var(--ds-tone-2);
+}
+
+.app-note {
+  margin: 0;
+  color: var(--ds-tone-2);
+  font-size: var(--ds-font-size-3);
+  line-height: var(--ds-line-height-18);
+}
+
+/* ===== Prototype-only: Q&A and pinned items (DS candidate: card) ===== */
+.app-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-3);
+  border: 1px solid var(--ds-tone-5);
+  border-radius: var(--ds-roundness-2);
+}
+
+.app-item-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  color: var(--ds-tone-2);
+  font-size: var(--ds-font-size-2);
+  line-height: var(--ds-line-height-16);
+}
+
+.app-item-meta-end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  margin-left: auto;
+}
+
+/* ===== Prototype-only: empty state (DS candidate: empty state) ===== */
+.app-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-6);
+  color: var(--ds-tone-2);
+  text-align: center;
+}
+
+.app-empty-title {
+  margin: 0;
+  color: var(--ds-tone-1);
+  font-weight: var(--ds-font-weight-bold);
+}
+
+.app-empty-text {
+  margin: 0;
+}
+
+/* ===== Mobile: the frame is narrow (a phone, or the "Mobile" view) ===== */
+@container frame (max-width: 720px) {
+  .app-desktop-only {
+    display: none;
+  }
+
+  /* --- Main room: video, then the chat, then the menu as a bottom bar --- */
+  .app-ev {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "header"
+      "alert"
+      "stage"
+      "panel"
+      "rail";
+  }
+
+  .app-stage-video {
+    flex: none;
+    aspect-ratio: 16 / 9;
+  }
+
+  .app-stage-footer {
+    display: none;
+  }
+
+  .app-rail {
+    width: auto;
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: flex-start;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-2) var(--ds-space-4);
+    border-left: none;
+    border-top: 1px solid var(--ds-tone-5);
+  }
+
+  .app-rail-more {
+    margin-top: 0;
+  }
+
+  /* --- Breakout room: videos shrink to a strip while the chat is open --- */
+  .app-room {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "bar"
+      "grid"
+      "panel"
+      "toolbar";
+  }
+
+  .app-room[data-panel="closed"] {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "bar"
+      "grid"
+      "toolbar";
+  }
+
+  .app-room-main {
+    display: contents;
+  }
+
+  .app-room-grid {
+    grid-area: grid;
+  }
+
+  .app-room-toolbar {
+    grid-area: toolbar;
+    display: flex;
+    justify-content: space-between;
+    padding: var(--ds-space-2) var(--ds-space-4);
+  }
+
+  .app-room-toolbar .app-toolbar-group:empty {
+    display: none;
+  }
+
+  .app-room[data-panel="open"] .app-room-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    height: calc(var(--ds-space-16) + var(--ds-space-6));
+  }
+
+  .app-room[data-panel="open"] .app-tile-avatar-lg {
+    display: none;
+  }
+
+  .app-room[data-panel="open"] .app-tile-avatar-sm {
+    display: inline-flex;
+  }
+
+  .app-room[data-panel="open"] .app-tile-name {
+    position: static;
+    padding: 0;
+    background: none;
+    font-size: var(--ds-font-size-1);
+  }
+
+  .app-room-bar {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--ds-space-2) var(--ds-space-3);
+  }
+
+  .app-room-bar .ds-select-wrapper {
+    order: -1;
+  }
+
+  .app-room-bar-start {
+    flex-direction: row-reverse;
+  }
+
+  .app-room-bar-end {
+    display: none;
+  }
+
+  /* --- Chat panel: full width, under the video --- */
+  .app-panel {
+    width: auto;
+    border-left: none;
+    border-top: 1px solid var(--ds-tone-5);
+  }
 }

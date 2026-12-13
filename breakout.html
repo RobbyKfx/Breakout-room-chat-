@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Breakout room - Breakout room chat</title>
+  <link rel="stylesheet" href="ds/styles.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-page="breakout" data-view="desktop">
+
+  <!-- Prototype-only controls: not part of the product UI -->
+  <div class="app-proto-bar" role="region" aria-label="Prototype controls">
+    <span class="app-proto-label">Prototype</span>
+    <div class="ds-segmented-container" role="radiogroup" aria-label="Screen" id="screen-switch">
+      <button class="ds-segmented-button" role="radio" aria-checked="false" data-value="main"><span>Main room</span></button>
+      <button class="ds-segmented-button" role="radio" aria-checked="true" data-value="breakout"><span>Breakout room</span></button>
+    </div>
+    <div class="ds-segmented-container" role="radiogroup" aria-label="View" id="view-switch">
+      <button class="ds-segmented-button" role="radio" aria-checked="true" data-value="desktop"><ds-icon class="ds-segmented-icon" name="desktop"></ds-icon><span>Desktop</span></button>
+      <button class="ds-segmented-button" role="radio" aria-checked="false" data-value="mobile"><ds-icon class="ds-segmented-icon" name="mobile"></ds-icon><span>Mobile</span></button>
+    </div>
+    <div class="app-proto-spacer"></div>
+    <button class="ds-btn ds-btn-md ds-btn-secondary ds-btn-borderless ds-btn-icon" data-ds-theme-toggle aria-label="Toggle theme">
+      <ds-icon name="contrast"></ds-icon>
+    </button>
+  </div>
+
+  <div class="app-proto-stage">
+    <div class="app-frame" id="frame" data-view="desktop">
+
+      <!-- ===== Breakout room ===== -->
+      <div class="app-room" id="room" data-panel="open">
+
+        <header class="app-room-bar">
+          <div class="app-room-bar-start">
+            <button class="ds-btn ds-btn-sm ds-btn-primary" data-action="call-moderator">Call moderator</button>
+            <span class="app-room-time"><ds-icon name="time-hollow" size="16"></ds-icon><span id="room-time"></span></span>
+          </div>
+          <!-- Room switcher: options are rendered from data.js by app.js -->
+          <div class="ds-select-wrapper" id="room-select">
+            <button class="ds-select ds-select-borderless" aria-haspopup="listbox" aria-label="Room">
+              <span></span>
+              <ds-icon class="ds-select-chevron" name="chevron-down" size="16"></ds-icon>
+            </button>
+            <div class="ds-select-menu" role="listbox"></div>
+          </div>
+          <div class="app-room-bar-end"></div>
+        </header>
+
+        <div class="app-room-main">
+          <!-- Video tiles are rendered from data.js by app.js -->
+          <div class="app-room-grid" id="room-grid"></div>
+
+          <div class="app-room-toolbar">
+            <div class="app-toolbar-group"></div>
+            <div class="app-toolbar-group">
+              <button class="ds-btn ds-btn-lg ds-btn-secondary ds-btn-icon" data-action="toggle-camera" aria-pressed="false" aria-label="Turn camera off"><ds-icon name="camera"></ds-icon></button>
+              <button class="ds-btn ds-btn-lg ds-btn-secondary ds-btn-icon" data-action="toggle-mic" aria-pressed="false" aria-label="Mute"><ds-icon name="microphone"></ds-icon></button>
+              <button class="ds-btn ds-btn-lg ds-btn-secondary ds-btn-icon app-desktop-only" aria-label="Share screen"><ds-icon name="share-screen"></ds-icon></button>
+              <button class="ds-btn ds-btn-lg ds-btn-secondary ds-btn-icon" data-action="toggle-hand" aria-pressed="false" aria-label="Raise hand"><ds-icon name="hand"></ds-icon></button>
+            </div>
+            <div class="app-toolbar-group app-toolbar-end">
+              <span class="app-toolbar-btn">
+                <button class="ds-btn ds-btn-lg ds-btn-secondary ds-btn-icon" data-action="toggle-chat" aria-pressed="true" aria-label="Room chat"><ds-icon name="chat"></ds-icon></button>
+                <span class="app-count" id="chat-unread" hidden></span>
+              </span>
+              <button class="ds-btn ds-btn-lg ds-btn-secondary ds-btn-borderless ds-btn-icon" data-action="toggle-people" aria-pressed="false" aria-label="Participants"><ds-icon name="group"></ds-icon></button>
+              <button class="ds-btn ds-btn-lg ds-btn-secondary ds-btn-borderless ds-btn-icon app-desktop-only" aria-label="Settings"><ds-icon name="settings"></ds-icon></button>
+              <button class="ds-btn ds-btn-lg ds-btn-danger ds-btn-icon" data-ds-open="leave-modal" aria-label="Leave room"><ds-icon name="exit"></ds-icon></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat panel: rendered by app.js -->
+        <aside class="app-panel" id="panel" aria-label="Breakout room chat"></aside>
+      </div>
+
+      <!-- Modal: going back to the main room is the only way to get the Live stage chat back -->
+      <div class="ds-modal ds-modal-sm" id="leave-modal" hidden>
+        <div class="ds-modal-backdrop"></div>
+        <div class="ds-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="leave-modal-title">
+          <div class="ds-modal-header"><h2 class="ds-modal-title" id="leave-modal-title">Return to the main room?</h2></div>
+          <div class="ds-modal-body">
+            <p class="app-modal-text" id="leave-modal-text"></p>
+          </div>
+          <div class="ds-modal-footer">
+            <button class="ds-btn ds-btn-md ds-btn-secondary ds-btn-borderless" data-ds-close>Stay in room</button>
+            <button class="ds-btn ds-btn-md ds-btn-primary" data-ds-close data-action="confirm-leave">Return to main room</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="ds/ds-icons.js"></script>
+  <script src="ds/ds.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <!-- Reviewer comments (press C), saved to the shared Google Sheet. Set data-project to this prototype's repo name. -->
+  <script src="comments.js" data-project="Breakout-room-chat-" data-endpoint="https://script.google.com/macros/s/AKfycbyXX35v4ge2cgagItt0W_ecKSt08J_DyTQ9qR_MZCkiCiLQSXnNM7LnQUSHapIM0LY/exec"></script>
+</body>
+</html>
