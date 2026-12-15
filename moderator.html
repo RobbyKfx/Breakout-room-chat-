@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moderator - Breakout room chat</title>
+  <link rel="stylesheet" href="ds/styles.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-page="main" data-role="moderator" data-view="desktop">
+
+  <!-- Prototype-only controls: not part of the product UI -->
+  <div class="app-proto-bar" role="region" aria-label="Prototype controls">
+    <span class="app-proto-label">Prototype</span>
+    <div class="ds-segmented-container" role="radiogroup" aria-label="Role" id="role-switch">
+      <button class="ds-segmented-button" role="radio" aria-checked="false" data-value="attendee"><span>Attendee</span></button>
+      <button class="ds-segmented-button" role="radio" aria-checked="true" data-value="moderator"><span>Moderator</span></button>
+    </div>
+    <div class="ds-segmented-container" role="radiogroup" aria-label="View" id="view-switch">
+      <button class="ds-segmented-button" role="radio" aria-checked="true" data-value="desktop"><ds-icon class="ds-segmented-icon" name="desktop"></ds-icon><span>Desktop</span></button>
+      <button class="ds-segmented-button" role="radio" aria-checked="false" data-value="mobile"><ds-icon class="ds-segmented-icon" name="mobile"></ds-icon><span>Mobile</span></button>
+    </div>
+    <div class="app-proto-spacer"></div>
+    <button class="ds-btn ds-btn-md ds-btn-secondary ds-btn-borderless ds-btn-icon" data-ds-theme-toggle aria-label="Toggle theme">
+      <ds-icon name="contrast"></ds-icon>
+    </button>
+  </div>
+
+  <div class="app-proto-stage">
+    <div class="app-frame" id="frame" data-view="desktop">
+
+      <!-- ===== Main room, seen by a moderator: the Live stage panel has an extra "Breakout rooms" tab ===== -->
+      <div class="app-ev">
+
+        <header class="app-ev-header">
+          <ds-icon name="live-broadcast"></ds-icon>
+          <span class="app-ev-name" id="event-name"></span>
+          <span class="ds-initials ds-initials-md ds-initials-round" id="me-avatar"></span>
+        </header>
+
+        <main class="app-ev-stage">
+          <div class="app-stage-video">
+            <!-- Speaker tiles are rendered from data.js by app.js -->
+            <div class="app-stage-tiles" id="stage-tiles"></div>
+            <span class="ds-badge-live app-stage-live">Live</span>
+            <div class="app-stage-controls">
+              <button class="ds-btn-circular ds-btn-circular-sm" aria-label="Turn camera on"><ds-icon name="camera-off"></ds-icon></button>
+              <button class="ds-btn-circular ds-btn-circular-sm" aria-label="Unmute"><ds-icon name="microphone-muted"></ds-icon></button>
+              <button class="ds-btn-circular ds-btn-circular-sm" aria-label="Raise hand"><ds-icon name="hand"></ds-icon></button>
+            </div>
+          </div>
+          <div class="app-stage-footer">
+            <span class="app-stage-footer-label">On stage</span>
+            <button class="ds-btn ds-btn-sm ds-btn-secondary ds-btn-borderless"><ds-icon name="double-chevron-down" size="16"></ds-icon> Session details</button>
+          </div>
+        </main>
+
+        <!-- Chat panel: rendered by app.js -->
+        <aside class="app-panel" id="panel" aria-label="Live stage"></aside>
+
+        <!-- Side menu: kept as it is today (out of scope for this design) -->
+        <nav class="app-rail" aria-label="Event menu">
+          <button class="app-rail-item" type="button"><span class="app-rail-icon"><ds-icon name="notification"></ds-icon></span>Updates</button>
+          <button class="app-rail-item" type="button" aria-current="true" data-action="open-panel"><span class="app-rail-icon"><ds-icon name="bolt"></ds-icon></span>Live stage</button>
+          <button class="app-rail-item" type="button"><span class="app-rail-icon"><ds-icon name="chat"></ds-icon></span>Private chat</button>
+          <button class="app-rail-item app-rail-more" type="button" aria-label="More"><span class="app-rail-icon"><ds-icon name="more-horizontal"></ds-icon></span></button>
+        </nav>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="ds/ds-icons.js"></script>
+  <script src="ds/ds.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <!-- Reviewer comments (press C), saved to the shared Google Sheet. Set data-project to this prototype's repo name. -->
+  <script src="comments.js" data-project="Breakout-room-chat-" data-endpoint="https://script.google.com/macros/s/AKfycbyXX35v4ge2cgagItt0W_ecKSt08J_DyTQ9qR_MZCkiCiLQSXnNM7LnQUSHapIM0LY/exec"></script>
+</body>
+</html>

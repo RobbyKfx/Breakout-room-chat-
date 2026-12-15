@@ -7,11 +7,15 @@
      view=mobile          phone-sized frame
      tab=people|qna|...   open tab of the chat panel (chat is the default)
      room=1|2|3           breakout.html: the room the attendee is in
+                          moderator.html: the room chat that is open in the Breakout rooms tab
      from=1               index.html: the attendee just came back from Room 1 */
 
 (function () {
   var data = window.APP_DATA;
   var page = document.body.getAttribute('data-page'); // "main" | "breakout"
+  // moderator.html is the main room seen by a moderator; the other pages are the attendee.
+  var role = document.body.getAttribute('data-role') === 'moderator' ? 'moderator' : 'attendee';
+  var ME = role === 'moderator' ? data.moderator.id : 'me'; // the signed-in person
   var params = new URLSearchParams(location.search);
 
   var frame = document.getElementById('frame');
@@ -24,7 +28,14 @@
     unread: 0,
     messages: [],
     room: null,
-    me: { muted: false, cameraOff: false, hand: false }
+    me: { muted: false, cameraOff: false, hand: false },
+    // Moderator: the Breakout rooms tab
+    roomChats: {},      // room id -> messages
+    roomUnread: {},     // room id -> number of unread messages
+    roomArrived: {},    // room id -> order in which its latest message came in
+    roomQuery: '',      // text in "Find a room"
+    openRoom: null,     // the room whose chat is open, or null for the list of rooms
+    openRoomNewFrom: -1 // index of the first unread message when the room was opened
   };
 
   /* ---------- small helpers ---------- */
@@ -49,7 +60,7 @@
   }
 
   function displayName(id) {
-    return id === 'me' ? person(id).name + ' (You)' : person(id).name;
+    return id === ME ? person(id).name + ' (You)' : person(id).name;
   }
 
   function initialsOf(id) {
@@ -106,7 +117,7 @@
     var name = el('span', 'app-tile-name');
     if (options.muted) name.appendChild(icon('microphone-muted', '16'));
     if (options.hand) name.appendChild(icon('hand', '16'));
-    name.appendChild(el('span', 'app-tile-name-text', id === 'me' ? 'You' : person(id).name.split(' ')[0]));
+    name.appendChild(el('span', 'app-tile-name-text', id === ME ? 'You' : person(id).name.split(' ')[0]));
     node.appendChild(name);
     return node;
   }
@@ -115,6 +126,15 @@
 
   function panelConfig() {
     if (page === 'main') {
+      var tabs = [
+        { id: 'chat',        icon: 'chat',          label: 'Group chat' },
+        { id: 'qna',         icon: 'question-mark', label: 'Q&A' },
+        { id: 'pinned',      icon: 'pin',           label: 'Pinned' },
+        { id: 'people',      icon: 'group',         label: 'Participants' },
+        { id: 'backchannel', icon: 'lock',          label: 'Back channel' }
+      ];
+      // Moderators only: read the breakout rooms' chats without leaving the main room.
+      if (role === 'moderator') tabs.splice(1, 0, { id: 'rooms', icon: 'breakout', label: 'Breakout rooms' });
       return {
         icon: 'bolt',
         title: 'Live stage',
@@ -122,13 +142,7 @@
         closeIcon: 'collapse-menu',
         closeLabel: 'Hide panel',
         iconOnlyTabs: true,
-        tabs: [
-          { id: 'chat',        icon: 'chat',          label: 'Group chat' },
-          { id: 'qna',         icon: 'question-mark', label: 'Q&A' },
-          { id: 'pinned',      icon: 'pin',           label: 'Pinned' },
-          { id: 'people',      icon: 'group',         label: 'Participants' },
-          { id: 'backchannel', icon: 'lock',          label: 'Back channel' }
-        ]
+        tabs: tabs
       };
     }
     // In a breakout room only the room's own chat and its participants are available.
@@ -170,39 +184,85 @@
     header.appendChild(close);
     panelEl.appendChild(header);
 
-    // Tabs (DS component; it fires ds-change when the selection changes)
     var tabsWrap = el('div', 'app-panel-tabs');
-    var tabs = el('div', 'ds-tabs');
-    tabs.setAttribute('role', 'tablist');
-    tabs.id = 'panel-tabs';
-    config.tabs.forEach(function (t) {
-      var tab = el('button', 'ds-tab');
-      tab.type = 'button';
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-selected', String(t.id === state.tab));
-      tab.setAttribute('data-value', t.id);
-      tab.appendChild(icon(t.icon, null, 'ds-tab-icon'));
-      if (config.iconOnlyTabs) {
-        tab.setAttribute('aria-label', t.label);
-        tab.title = t.label;
-      } else {
-        tab.appendChild(el('span', '', t.label));
-      }
-      tabs.appendChild(tab);
-    });
-    tabsWrap.appendChild(tabs);
+    tabsWrap.appendChild(config.iconOnlyTabs ? iconTabs(config.tabs) : textTabs(config.tabs));
     panelEl.appendChild(tabsWrap);
 
     var body = el('div', 'app-panel-body');
     body.id = 'panel-body';
     panelEl.appendChild(body);
     renderTab();
+    syncRoomsUnread();
+  }
+
+  // Breakout room: text tabs (DS component; it fires ds-change when the selection changes).
+  function textTabs(list) {
+    var tabs = el('div', 'ds-tabs');
+    tabs.setAttribute('role', 'tablist');
+    tabs.id = 'panel-tabs';
+    list.forEach(function (t) {
+      var tab = el('button', 'ds-tab');
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(t.id === state.tab));
+      tab.setAttribute('data-value', t.id);
+      tab.appendChild(icon(t.icon, null, 'ds-tab-icon'));
+      tab.appendChild(el('span', '', t.label));
+      tabs.appendChild(tab);
+    });
+    return tabs;
+  }
+
+  // Main room: icon-only tabs that share the panel width, so five or six fit on a phone.
+  // The DS tabs have a fixed gap and no counter, so this is a prototype-only component.
+  function iconTabs(list) {
+    var tabs = el('div', 'app-icon-tabs');
+    tabs.setAttribute('role', 'tablist');
+    tabs.id = 'panel-tabs';
+    list.forEach(function (t) {
+      var selected = t.id === state.tab;
+      var tab = el('button', 'app-icon-tab');
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(selected));
+      tab.setAttribute('tabindex', selected ? '0' : '-1');
+      tab.setAttribute('data-value', t.id);
+      tab.setAttribute('aria-label', t.label);
+      tab.title = t.label;
+      var mark = el('span', 'app-icon-tab-mark');
+      mark.appendChild(icon(t.icon));
+      if (t.id === 'rooms') {
+        // The Breakout rooms tab shows how many room messages are unread.
+        tab.id = 'rooms-tab';
+        var count = el('span', 'app-count');
+        count.id = 'rooms-unread';
+        count.setAttribute('aria-hidden', 'true');
+        mark.appendChild(count);
+      }
+      tab.appendChild(mark);
+      tabs.appendChild(tab);
+    });
+    return tabs;
+  }
+
+  function selectTab(id) {
+    if (id === state.tab) return;
+    state.tab = id;
+    setParam('tab', state.tab === 'chat' ? '' : state.tab);
+    document.querySelectorAll('.app-icon-tab').forEach(function (tab) {
+      var selected = tab.getAttribute('data-value') === id;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.setAttribute('tabindex', selected ? '0' : '-1');
+    });
+    renderTab();
+    syncPanel();
   }
 
   function renderTab() {
     var body = document.getElementById('panel-body');
     body.textContent = '';
     if (state.tab === 'chat') renderChat(body);
+    else if (state.tab === 'rooms') renderRooms(body);
     else if (state.tab === 'people') renderPeople(body);
     else if (state.tab === 'qna') renderQna(body);
     else if (state.tab === 'pinned') renderPinned(body);
@@ -214,13 +274,13 @@
     if (msg.system) return el('li', 'app-chat-system', msg.system);
 
     var follows = previous && !previous.system && previous.from === msg.from;
-    var item = el('li', 'app-msg' + (msg.from === 'me' ? ' app-msg-mine' : '') + (follows ? ' app-msg-follow' : ''));
+    var item = el('li', 'app-msg' + (msg.from === ME ? ' app-msg-mine' : '') + (follows ? ' app-msg-follow' : ''));
     item.appendChild(follows ? el('span', 'app-msg-spacer') : avatar(msg.from, 'md'));
 
     var bubble = el('div', 'app-msg-bubble');
     if (!follows) {
       var author = el('div', 'app-msg-author');
-      author.appendChild(el('span', '', msg.from === 'me' ? 'You' : person(msg.from).name));
+      author.appendChild(el('span', '', msg.from === ME ? 'You' : person(msg.from).name));
       author.appendChild(el('span', 'app-msg-time', msg.time));
       bubble.appendChild(author);
     }
@@ -237,7 +297,7 @@
     if (page === 'breakout') {
       var intro = el('div', 'app-chat-intro');
       intro.appendChild(el('span', 'app-chat-intro-title', state.room.name + ' chat'));
-      intro.appendChild(el('span', '', 'Only people in this room see these messages. The Live stage chat comes back when you return to the main room.'));
+      intro.appendChild(el('span', '', 'People in this room and the moderators see these messages. The Live stage chat comes back when you return to the main room.'));
       scroll.appendChild(intro);
     }
 
@@ -357,6 +417,258 @@
     body.appendChild(empty);
   }
 
+  /* ---------- moderator: the breakout rooms' chats, read from the main room ---------- */
+
+  function roomById(id) {
+    return data.breakout.rooms.filter(function (r) { return r.id === id; })[0] || null;
+  }
+
+  // The attendee ("me") is listed in every room so the prototype can move them around.
+  // The moderator sees them only in the room they are assigned to.
+  function membersOf(room) {
+    return room.members.filter(function (id) {
+      return id !== 'me' || room.id === data.breakout.assignedRoom;
+    });
+  }
+
+  function timeLeft() {
+    return Math.floor(remaining / 60) + ':' + ('0' + (remaining % 60)).slice(-2) + ' left';
+  }
+
+  function totalRoomUnread() {
+    return Object.keys(state.roomUnread).reduce(function (sum, id) { return sum + state.roomUnread[id]; }, 0);
+  }
+
+  function syncRoomsUnread() {
+    var badge = document.getElementById('rooms-unread');
+    if (!badge) return;
+    var total = totalRoomUnread();
+    badge.hidden = total === 0;
+    badge.textContent = String(total);
+    var label = 'Breakout rooms' + (total ? ', ' + total + ' unread messages' : '');
+    var tab = document.getElementById('rooms-tab');
+    tab.setAttribute('aria-label', label);
+    tab.title = label;
+  }
+
+  function renderRooms(body) {
+    if (state.openRoom) {
+      renderRoomChat(body);
+      return;
+    }
+
+    // All rooms in one list, a divider per room, each with its latest messages.
+    var scroll = el('div', 'app-panel-scroll');
+    var tools = el('div', 'app-rooms-tools');
+    var search = el('input', 'ds-input ds-input-md');
+    search.type = 'text';
+    search.id = 'rooms-search';
+    search.placeholder = 'Find a room';
+    search.setAttribute('aria-label', 'Find a room');
+    search.autocomplete = 'off';
+    search.value = state.roomQuery;
+    tools.appendChild(search);
+
+    var people = data.breakout.rooms.reduce(function (sum, room) { return sum + membersOf(room).length; }, 0);
+    var summary = el('p', 'app-note');
+    summary.appendChild(el('span', '', data.breakout.rooms.length + ' rooms · ' + people + ' people · '));
+    var time = el('span', 'app-rooms-time', timeLeft());
+    time.id = 'rooms-time';
+    summary.appendChild(time);
+    tools.appendChild(summary);
+    scroll.appendChild(tools);
+
+    var list = el('ul', 'app-rooms');
+    list.id = 'rooms-list';
+    scroll.appendChild(list);
+    body.appendChild(scroll);
+    renderRoomList();
+  }
+
+  function renderRoomList() {
+    var list = document.getElementById('rooms-list');
+    if (!list) return;
+    list.textContent = '';
+
+    var query = state.roomQuery.trim().toLowerCase();
+    var rooms = data.breakout.rooms.filter(function (room) {
+      return !query || room.name.toLowerCase().indexOf(query) >= 0;
+    });
+    if (!rooms.length) {
+      list.appendChild(el('li', 'app-note', 'No room matches "' + state.roomQuery.trim() + '".'));
+      return;
+    }
+    rooms.sort(byActivity).forEach(function (room) { list.appendChild(roomGroup(room)); });
+  }
+
+  // Order of the rooms: unread first, then the latest message first, quiet rooms last.
+  function byActivity(a, b) {
+    var unreadA = state.roomUnread[a.id] ? 1 : 0;
+    var unreadB = state.roomUnread[b.id] ? 1 : 0;
+    if (unreadA !== unreadB) return unreadB - unreadA;
+    var lastA = lastActivity(a);
+    var lastB = lastActivity(b);
+    if (lastA !== lastB) return lastA < lastB ? 1 : -1;
+    var arrivedA = state.roomArrived[a.id] || 0;
+    var arrivedB = state.roomArrived[b.id] || 0;
+    if (arrivedA !== arrivedB) return arrivedB - arrivedA;
+    return data.breakout.rooms.indexOf(a) - data.breakout.rooms.indexOf(b);
+  }
+
+  // Time of the room's latest message ("13:04"), empty when nobody wrote yet.
+  function lastActivity(room) {
+    var messages = state.roomChats[room.id];
+    return messages.length ? messages[messages.length - 1].time : '';
+  }
+
+  // One room in the list: a divider with the room name, then its two latest messages.
+  function roomGroup(room) {
+    var messages = state.roomChats[room.id];
+    var unread = state.roomUnread[room.id] || 0;
+    var group = el('li', 'app-rooms-group');
+
+    var head = el('button', 'app-rooms-head');
+    head.type = 'button';
+    head.setAttribute('data-action', 'open-room');
+    head.setAttribute('data-room', room.id);
+    head.setAttribute('aria-label', 'Open ' + room.name + ' chat' + (unread ? ', ' + unread + ' unread messages' : ''));
+    head.appendChild(el('span', 'app-rooms-name', room.name));
+    head.appendChild(el('span', 'app-rooms-meta', membersOf(room).length + ' people'));
+    head.appendChild(el('span', 'app-rooms-line'));
+    if (unread) head.appendChild(el('span', 'app-count', String(unread)));
+    head.appendChild(icon('chevron-right', '16'));
+    group.appendChild(head);
+
+    if (!messages.length) {
+      group.appendChild(el('p', 'app-note', 'No messages yet.'));
+      return group;
+    }
+
+    var preview = el('ul', 'app-rooms-preview');
+    preview.setAttribute('data-action', 'open-room');
+    preview.setAttribute('data-room', room.id);
+    if (messages.length > 2) {
+      preview.appendChild(el('li', 'app-rooms-more', (messages.length - 2) + ' earlier ' + (messages.length - 2 === 1 ? 'message' : 'messages')));
+    }
+    messages.slice(-2).forEach(function (msg) {
+      var item = el('li', 'app-rooms-msg');
+      item.appendChild(avatar(msg.from, 'sm'));
+      var content = el('div', 'app-rooms-msg-body');
+      var author = el('div', 'app-msg-author');
+      author.appendChild(el('span', '', person(msg.from).name));
+      author.appendChild(el('span', 'app-msg-time', msg.time));
+      content.appendChild(author);
+      content.appendChild(el('p', 'app-rooms-msg-text', msg.text));
+      item.appendChild(content);
+      preview.appendChild(item);
+    });
+    group.appendChild(preview);
+    return group;
+  }
+
+  // One room's full chat. The moderator reads it; to write they join the room.
+  function renderRoomChat(body) {
+    var room = state.openRoom;
+    var messages = state.roomChats[room.id];
+
+    var bar = el('div', 'app-rooms-bar');
+    var back = el('button', 'ds-btn ds-btn-md ds-btn-secondary ds-btn-borderless ds-btn-icon');
+    back.type = 'button';
+    back.setAttribute('aria-label', 'Back to all rooms');
+    back.setAttribute('data-action', 'close-room');
+    back.appendChild(icon('arrow-left'));
+    bar.appendChild(back);
+    var titles = el('div', 'app-panel-titles');
+    titles.appendChild(el('h3', 'app-rooms-bar-title', room.name + ' chat'));
+    titles.appendChild(el('span', 'app-panel-subtitle', 'Breakout room · ' + membersOf(room).length + ' people'));
+    bar.appendChild(titles);
+    body.appendChild(bar);
+
+    if (!messages.length) {
+      var empty = el('div', 'app-empty');
+      empty.appendChild(icon('chat'));
+      empty.appendChild(el('p', 'app-empty-title', 'No messages yet'));
+      empty.appendChild(el('p', 'app-empty-text', 'Messages from ' + room.name + ' show up here.'));
+      body.appendChild(empty);
+    } else {
+      var scroll = el('div', 'app-panel-scroll');
+      var list = el('ul', 'app-chat-list');
+      messages.forEach(function (msg, i) {
+        var firstNew = i === state.openRoomNewFrom;
+        if (firstNew) list.appendChild(el('li', 'app-chat-system', 'New'));
+        list.appendChild(messageNode(msg, firstNew ? null : messages[i - 1]));
+      });
+      scroll.appendChild(list);
+      body.appendChild(scroll);
+      scroll.scrollTop = scroll.scrollHeight;
+    }
+
+    var foot = el('div', 'app-rooms-foot');
+    foot.appendChild(icon('visible'));
+    foot.appendChild(el('span', '', 'View only. Join ' + room.name + ' to send a message.'));
+    body.appendChild(foot);
+  }
+
+  function openRoomChat(id) {
+    var room = roomById(id);
+    if (!room) return;
+    var unread = state.roomUnread[id] || 0;
+    state.openRoom = room;
+    state.openRoomNewFrom = unread ? state.roomChats[id].length - unread : -1;
+    state.roomUnread[id] = 0;
+    setParam('room', id);
+    renderTab();
+    syncRoomsUnread();
+  }
+
+  function closeRoomChat() {
+    state.openRoom = null;
+    setParam('room', '');
+    renderTab();
+  }
+
+  function initModerator() {
+    // The Live stage chat goes on while the rooms are open.
+    state.messages.push({ system: 'Breakout rooms are open' });
+    state.messages = state.messages.concat(data.moderator.mainChat);
+
+    data.breakout.rooms.forEach(function (room) {
+      state.roomChats[room.id] = room.chat.slice();
+      state.roomUnread[room.id] = data.moderator.unread[room.id] || 0;
+    });
+
+    // A link with tab=rooms&room=2 opens that room's chat directly.
+    var linked = state.tab === 'rooms' && roomById(params.get('room'));
+    if (linked) {
+      var unread = state.roomUnread[linked.id];
+      state.openRoom = linked;
+      state.openRoomNewFrom = unread ? state.roomChats[linked.id].length - unread : -1;
+      state.roomUnread[linked.id] = 0;
+    }
+
+    // Messages keep arriving in the rooms while the moderator is in the main room.
+    var arrivals = 0;
+    data.moderator.incoming.forEach(function (entry) {
+      setTimeout(function () {
+        state.roomChats[entry.room].push({ from: entry.from, time: entry.time, text: entry.text });
+        arrivals += 1;
+        state.roomArrived[entry.room] = arrivals;
+        var showing = state.panelOpen && state.tab === 'rooms';
+        var reading = showing && state.openRoom && state.openRoom.id === entry.room;
+        if (!reading) state.roomUnread[entry.room] += 1;
+        if (reading) renderTab();
+        else if (showing && !state.openRoom) renderRoomList();
+        syncRoomsUnread();
+      }, entry.after * 1000);
+    });
+
+    setInterval(function () {
+      if (remaining > 0) remaining -= 1;
+      var time = document.getElementById('rooms-time');
+      if (time) time.textContent = timeLeft();
+    }, 1000);
+  }
+
   /* ---------- unread messages (breakout room) ---------- */
 
   function clearUnread() {
@@ -406,7 +718,7 @@
 
   function initMain() {
     document.getElementById('event-name').textContent = data.event.name;
-    document.getElementById('me-avatar').textContent = initialsOf('me');
+    document.getElementById('me-avatar').textContent = initialsOf(ME);
 
     var tiles = document.getElementById('stage-tiles');
     data.main.speakers.forEach(function (id, i) {
@@ -423,6 +735,8 @@
       state.messages = state.messages.concat(data.main.chatWhileAway);
       DS.showToast({ type: 'info', message: 'You are back in the main room. Live stage chat is on.' });
     }
+
+    if (role === 'moderator') initModerator();
 
     renderPanel();
     syncPanel();
@@ -484,9 +798,7 @@
   }
 
   function renderTime() {
-    var minutes = Math.floor(remaining / 60);
-    var seconds = remaining % 60;
-    document.getElementById('room-time').textContent = minutes + ':' + ('0' + seconds).slice(-2) + ' left';
+    document.getElementById('room-time').textContent = timeLeft();
   }
 
   function enterRoom(id, announce) {
@@ -544,6 +856,10 @@
       applyView();
       return;
     }
+    if (target.id === 'role-switch') {
+      location.href = pageUrl(e.detail.value === 'moderator' ? 'moderator.html' : 'index.html');
+      return;
+    }
     if (target.id === 'screen-switch') {
       location.href = e.detail.value === 'breakout'
         ? pageUrl('breakout.html', { room: data.breakout.assignedRoom })
@@ -551,12 +867,9 @@
       return;
     }
 
-    // Chat panel tabs
+    // Chat panel tabs (breakout room)
     if (target.id === 'panel-tabs') {
-      state.tab = e.detail.value;
-      setParam('tab', state.tab === 'chat' ? '' : state.tab);
-      renderTab();
-      syncPanel();
+      selectTab(e.detail.value);
       return;
     }
 
@@ -590,6 +903,10 @@
 
     if (action === 'close-panel') closePanel();
     if (action === 'open-panel') openPanel();
+
+    // Moderator: open one room's chat from the list of rooms, and go back
+    if (action === 'open-room') openRoomChat(trigger.getAttribute('data-room'));
+    if (action === 'close-room') closeRoomChat();
 
     // Main room: join the assigned breakout room, now or later
     if (action === 'join-room') {
@@ -634,10 +951,38 @@
     }
   });
 
+  /* ---------- icon tabs (main room): click and arrow keys ---------- */
+
+  document.addEventListener('click', function (e) {
+    var tab = e.target.closest('.app-icon-tab');
+    if (tab) selectTab(tab.getAttribute('data-value'));
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var tab = e.target.closest && e.target.closest('.app-icon-tab');
+    if (!tab) return;
+    var tabs = Array.prototype.slice.call(tab.parentNode.querySelectorAll('.app-icon-tab'));
+    var index = tabs.indexOf(tab);
+    var next = null;
+    if (e.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+    if (e.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
+    if (e.key === 'Home') next = tabs[0];
+    if (e.key === 'End') next = tabs[tabs.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    selectTab(next.getAttribute('data-value'));
+    next.focus();
+  });
+
   /* ---------- message input ---------- */
 
   // The send button is enabled only when there is something to send.
   document.addEventListener('input', function (e) {
+    if (e.target.id === 'rooms-search') {
+      state.roomQuery = e.target.value;
+      renderRoomList();
+      return;
+    }
     var form = e.target.closest('.app-composer');
     if (form) form.querySelector('button[type="submit"]').disabled = !e.target.value.trim();
   });
@@ -651,7 +996,7 @@
     if (!text) return;
 
     if (form.getAttribute('data-action') === 'send-message') {
-      addMessage({ from: 'me', time: clockNow(), text: text });
+      addMessage({ from: ME, time: clockNow(), text: text });
     } else {
       DS.showToast({ type: 'success', message: 'Your question was sent to the moderators.' });
     }

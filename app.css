@@ -5,7 +5,7 @@
    below marked "Prototype-only" is built from tokens and is a DS candidate. */
 
 :root {
-  --app-panel-width: calc(var(--ds-space-16) * 5);              /* 320px */
+  --app-panel-width: calc(var(--ds-space-16) * 5 + var(--ds-space-10)); /* 360px */
   --app-rail-width: calc(var(--ds-space-16) + var(--ds-space-3)); /* 76px */
   --app-phone-width: calc(var(--ds-space-16) * 6);              /* 384px */
   --app-phone-height: calc(var(--ds-space-16) * 13);            /* 832px */
@@ -486,6 +486,58 @@ body[data-view="mobile"] .app-proto-stage {
   padding: var(--ds-space-4);
 }
 
+/* ===== Prototype-only: icon tabs (DS candidate: tabs that fill the width, tab counter) =====
+   Looks like the DS tabs, but the tabs share the width, so five or six icons fit a phone,
+   and a tab can carry an unread counter. Used in the main room panel. */
+.app-icon-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--ds-tone-4);
+}
+
+.app-icon-tab {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  justify-content: center;
+  height: calc(var(--ds-space-10) + var(--ds-space-4)); /* 56px, same as ds-tab */
+  margin-bottom: calc(var(--ds-space-0-25) * -1); /* the selected line sits on the border */
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--ds-tone-1);
+  cursor: pointer;
+  transition: color var(--ds-duration-base);
+}
+
+.app-icon-tab:hover {
+  color: var(--ds-primary);
+}
+
+.app-icon-tab:focus-visible {
+  outline: var(--ds-space-0-5) solid var(--ds-primary);
+  outline-offset: calc(var(--ds-space-0-5) * -1);
+  border-radius: var(--ds-roundness-1);
+}
+
+/* The icon and, under it, the line of the selected tab */
+.app-icon-tab-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--ds-space-2);
+  border-bottom: var(--ds-space-0-75) solid transparent;
+}
+
+.app-icon-tab[aria-selected="true"] .app-icon-tab-mark {
+  border-bottom-color: var(--ds-secondary);
+}
+
+.app-icon-tab-mark .app-count {
+  position: absolute;
+  top: var(--ds-space-2);
+  right: calc(var(--ds-space-1) * -1);
+}
+
 /* ===== Prototype-only: chat messages (DS candidate: chat message) ===== */
 .app-chat-intro {
   display: flex;
@@ -684,6 +736,164 @@ body[data-view="mobile"] .app-proto-stage {
 
 .app-empty-text {
   margin: 0;
+}
+
+/* ===== Prototype-only: moderator view of the breakout room chats =====
+   The "Breakout rooms" tab of the Live stage panel (moderator.html).
+   DS candidates: tab with a counter, list grouped by dividers, compact chat message. */
+
+.app-rooms-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+}
+
+.app-rooms-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.app-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-rooms-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+}
+
+/* The divider of a room: name, people, line, unread counter. Opens the room's chat.
+   It stays at the top while the room's messages scroll under it. */
+.app-rooms-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  width: 100%;
+  padding: var(--ds-space-1) 0;
+  background: var(--ds-paper);
+  border: none;
+  border-radius: var(--ds-roundness-1);
+  color: var(--ds-tone-1);
+  font-family: var(--ds-font-family);
+  font-size: var(--ds-font-size-4);
+  line-height: var(--ds-line-height-20);
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-rooms-head:focus-visible {
+  outline: var(--ds-space-0-5) solid var(--ds-primary);
+  outline-offset: var(--ds-space-0-5);
+}
+
+.app-rooms-name {
+  font-weight: var(--ds-font-weight-bold);
+  white-space: nowrap;
+}
+
+.app-rooms-meta {
+  color: var(--ds-tone-2);
+  font-size: var(--ds-font-size-2);
+  line-height: var(--ds-line-height-16);
+  white-space: nowrap;
+}
+
+.app-rooms-line {
+  flex: 1;
+  height: var(--ds-space-0-25);
+  background: var(--ds-tone-5);
+  transition: background var(--ds-duration-base);
+}
+
+.app-rooms-head ds-icon {
+  color: var(--ds-tone-2);
+}
+
+.app-rooms-group:hover .app-rooms-line {
+  background: var(--ds-tone-3);
+}
+
+.app-rooms-group:hover .app-rooms-head ds-icon {
+  color: var(--ds-tone-1);
+}
+
+/* The latest messages of a room, smaller than in a chat */
+.app-rooms-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.app-rooms-more {
+  color: var(--ds-tone-2);
+  font-size: var(--ds-font-size-2);
+  line-height: var(--ds-line-height-16);
+}
+
+.app-rooms-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-2);
+}
+
+.app-rooms-msg-body {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--ds-font-size-3);
+  line-height: var(--ds-line-height-18);
+}
+
+.app-rooms-msg-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--ds-tone-2);
+}
+
+/* One room's chat: back button and room name above the messages */
+.app-rooms-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-2) var(--ds-space-2);
+  border-bottom: 1px solid var(--ds-tone-5);
+}
+
+.app-rooms-bar-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ds-font-size-4);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: var(--ds-line-height-20);
+}
+
+/* In place of the message input: the moderator only reads */
+.app-rooms-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-top: 1px solid var(--ds-tone-5);
+  color: var(--ds-tone-2);
+  font-size: var(--ds-font-size-3);
+  line-height: var(--ds-line-height-18);
 }
 
 /* ===== Mobile: the frame is narrow (a phone, or the "Mobile" view) ===== */

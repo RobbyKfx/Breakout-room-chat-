@@ -25,7 +25,8 @@ window.APP_DATA = {
     mei:       { name: 'Mei Lin' },
     omar:      { name: 'Omar Haddad' },
     nina:      { name: 'Nina Petrova' },
-    leo:       { name: 'Leo Martin' }
+    leo:       { name: 'Leo Martin' },
+    ravi:      { name: 'Ravi Shah' }
   },
 
   // ----- Main room (Live stage) -----
@@ -63,7 +64,7 @@ window.APP_DATA = {
   },
 
   // ----- Breakout rooms -----
-  // The product supports up to 100 rooms; the prototype shows three.
+  // The product supports up to 100 rooms; the prototype shows five.
   breakout: {
     assignedRoom: '1',
     remainingSeconds: 748, // 12:28
@@ -112,7 +113,57 @@ window.APP_DATA = {
         incoming: [
           { after: 8, from: 'omar', text: 'Hi Julia, good to have you here.' }
         ]
+      },
+      {
+        id: '4',
+        name: 'Room 4',
+        members: ['constance', 'james', 'celine', 'me'],
+        speaking: 'constance',
+        muted: ['james'],
+        chat: [
+          { from: 'constance', time: '13:02', text: 'I started a list of ideas in the shared doc.' },
+          { from: 'celine',    time: '13:03', text: 'Great. I added two more about onboarding.' },
+          { from: 'james',     time: '13:04', text: 'Can someone share the link to the doc again?' }
+        ],
+        incoming: [
+          { after: 8, from: 'celine', text: 'Hi Julia! The doc link is in our notes.' }
+        ]
+      },
+      {
+        id: '5',
+        name: 'Room 5',
+        members: ['sandra', 'brian', 'ravi', 'me'],
+        speaking: 'sandra',
+        muted: [],
+        chat: [
+          { from: 'brian',  time: '13:02', text: 'Is anyone taking notes?' },
+          { from: 'sandra', time: '13:02', text: 'I am.' }
+        ],
+        incoming: [
+          { after: 8, from: 'ravi', text: 'Welcome Julia.' }
+        ]
       }
+    ]
+  },
+
+  // ----- Moderator view (moderator.html) -----
+  // The moderator stays in the main room and reads the rooms' chats in the "Breakout rooms" tab.
+  moderator: {
+    id: 'dana', // the signed-in person on moderator.html
+
+    // Added to the Live stage chat after the rooms opened.
+    mainChat: [
+      { from: 'roger', time: '13:01', text: 'Helen and I stay on stage if anyone has questions.' }
+    ],
+
+    // Room messages the moderator has not read yet (room id: number of messages).
+    unread: { '2': 1, '4': 2 },
+
+    // Messages that arrive in the rooms while the prototype is open (seconds after the page loads).
+    incoming: [
+      { after: 8,  room: '1', from: 'manuel', time: '13:05', text: 'I am writing our notes in the shared doc.' },
+      { after: 16, room: '3', from: 'omar',   time: '13:05', text: 'Hi all, shall we start with the first question?' },
+      { after: 26, room: '2', from: 'mei',    time: '13:06', text: 'We are on part two now.' }
     ]
   }
 };

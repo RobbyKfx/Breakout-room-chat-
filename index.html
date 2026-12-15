@@ -12,6 +12,10 @@
   <!-- Prototype-only controls: not part of the product UI -->
   <div class="app-proto-bar" role="region" aria-label="Prototype controls">
     <span class="app-proto-label">Prototype</span>
+    <div class="ds-segmented-container" role="radiogroup" aria-label="Role" id="role-switch">
+      <button class="ds-segmented-button" role="radio" aria-checked="true" data-value="attendee"><span>Attendee</span></button>
+      <button class="ds-segmented-button" role="radio" aria-checked="false" data-value="moderator"><span>Moderator</span></button>
+    </div>
     <div class="ds-segmented-container" role="radiogroup" aria-label="Screen" id="screen-switch">
       <button class="ds-segmented-button" role="radio" aria-checked="true" data-value="main"><span>Main room</span></button>
       <button class="ds-segmented-button" role="radio" aria-checked="false" data-value="breakout"><span>Breakout room</span></button>
