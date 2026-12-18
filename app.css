@@ -486,9 +486,9 @@ body[data-view="mobile"] .app-proto-stage {
   padding: var(--ds-space-4);
 }
 
-/* ===== Prototype-only: icon tabs (DS candidate: tabs that fill the width, tab counter) =====
-   Looks like the DS tabs, but the tabs share the width, so five or six icons fit a phone,
-   and a tab can carry an unread counter. Used in the main room panel. */
+/* ===== Prototype-only: icon tabs (DS candidate: tabs that fill the width) =====
+   Looks like the DS tabs, but the tabs share the width, so five or six icons fit a phone.
+   Used in the main room panel. */
 .app-icon-tabs {
   display: flex;
   border-bottom: 1px solid var(--ds-tone-4);
@@ -530,12 +530,6 @@ body[data-view="mobile"] .app-proto-stage {
 
 .app-icon-tab[aria-selected="true"] .app-icon-tab-mark {
   border-bottom-color: var(--ds-secondary);
-}
-
-.app-icon-tab-mark .app-count {
-  position: absolute;
-  top: var(--ds-space-2);
-  right: calc(var(--ds-space-1) * -1);
 }
 
 /* ===== Prototype-only: chat messages (DS candidate: chat message) ===== */
@@ -740,7 +734,7 @@ body[data-view="mobile"] .app-proto-stage {
 
 /* ===== Prototype-only: moderator view of the breakout room chats =====
    The "Breakout rooms" tab of the Live stage panel (moderator.html).
-   DS candidates: tab with a counter, list grouped by dividers, compact chat message. */
+   DS candidates: list grouped by dividers, compact chat message. */
 
 .app-rooms-tools {
   display: flex;
@@ -767,7 +761,7 @@ body[data-view="mobile"] .app-proto-stage {
   gap: var(--ds-space-2);
 }
 
-/* The divider of a room: name, people, line, unread counter. Opens the room's chat.
+/* The divider of a room: name, people, line. Opens the room's chat.
    It stays at the top while the room's messages scroll under it. */
 .app-rooms-head {
   position: sticky;
@@ -882,18 +876,6 @@ body[data-view="mobile"] .app-proto-stage {
   font-size: var(--ds-font-size-4);
   font-weight: var(--ds-font-weight-bold);
   line-height: var(--ds-line-height-20);
-}
-
-/* In place of the message input: the moderator only reads */
-.app-rooms-foot {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-2);
-  padding: var(--ds-space-3) var(--ds-space-4);
-  border-top: 1px solid var(--ds-tone-5);
-  color: var(--ds-tone-2);
-  font-size: var(--ds-font-size-3);
-  line-height: var(--ds-line-height-18);
 }
 
 /* ===== Mobile: the frame is narrow (a phone, or the "Mobile" view) ===== */

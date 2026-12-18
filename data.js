@@ -147,7 +147,7 @@ window.APP_DATA = {
   },
 
   // ----- Moderator view (moderator.html) -----
-  // The moderator stays in the main room and reads the rooms' chats in the "Breakout rooms" tab.
+  // The moderator stays in the main room and reads and writes in the rooms' chats in the "Breakout rooms" tab.
   moderator: {
     id: 'dana', // the signed-in person on moderator.html
 
@@ -156,8 +156,6 @@ window.APP_DATA = {
       { from: 'roger', time: '13:01', text: 'Helen and I stay on stage if anyone has questions.' }
     ],
 
-    // Room messages the moderator has not read yet (room id: number of messages).
-    unread: { '2': 1, '4': 2 },
 
     // Messages that arrive in the rooms while the prototype is open (seconds after the page loads).
     incoming: [

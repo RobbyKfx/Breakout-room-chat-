@@ -31,11 +31,10 @@
     me: { muted: false, cameraOff: false, hand: false },
     // Moderator: the Breakout rooms tab
     roomChats: {},      // room id -> messages
-    roomUnread: {},     // room id -> number of unread messages
     roomArrived: {},    // room id -> order in which its latest message came in
+    roomArrivals: 0,    // how many room messages came in since the page opened
     roomQuery: '',      // text in "Find a room"
     openRoom: null,     // the room whose chat is open, or null for the list of rooms
-    openRoomNewFrom: -1 // index of the first unread message when the room was opened
   };
 
   /* ---------- small helpers ---------- */
@@ -192,7 +191,6 @@
     body.id = 'panel-body';
     panelEl.appendChild(body);
     renderTab();
-    syncRoomsUnread();
   }
 
   // Breakout room: text tabs (DS component; it fires ds-change when the selection changes).
@@ -214,7 +212,7 @@
   }
 
   // Main room: icon-only tabs that share the panel width, so five or six fit on a phone.
-  // The DS tabs have a fixed gap and no counter, so this is a prototype-only component.
+  // The DS tabs have a fixed gap, so this is a prototype-only component.
   function iconTabs(list) {
     var tabs = el('div', 'app-icon-tabs');
     tabs.setAttribute('role', 'tablist');
@@ -231,14 +229,6 @@
       tab.title = t.label;
       var mark = el('span', 'app-icon-tab-mark');
       mark.appendChild(icon(t.icon));
-      if (t.id === 'rooms') {
-        // The Breakout rooms tab shows how many room messages are unread.
-        tab.id = 'rooms-tab';
-        var count = el('span', 'app-count');
-        count.id = 'rooms-unread';
-        count.setAttribute('aria-hidden', 'true');
-        mark.appendChild(count);
-      }
       tab.appendChild(mark);
       tabs.appendChild(tab);
     });
@@ -435,22 +425,6 @@
     return Math.floor(remaining / 60) + ':' + ('0' + (remaining % 60)).slice(-2) + ' left';
   }
 
-  function totalRoomUnread() {
-    return Object.keys(state.roomUnread).reduce(function (sum, id) { return sum + state.roomUnread[id]; }, 0);
-  }
-
-  function syncRoomsUnread() {
-    var badge = document.getElementById('rooms-unread');
-    if (!badge) return;
-    var total = totalRoomUnread();
-    badge.hidden = total === 0;
-    badge.textContent = String(total);
-    var label = 'Breakout rooms' + (total ? ', ' + total + ' unread messages' : '');
-    var tab = document.getElementById('rooms-tab');
-    tab.setAttribute('aria-label', label);
-    tab.title = label;
-  }
-
   function renderRooms(body) {
     if (state.openRoom) {
       renderRoomChat(body);
@@ -501,17 +475,15 @@
     rooms.sort(byActivity).forEach(function (room) { list.appendChild(roomGroup(room)); });
   }
 
-  // Order of the rooms: unread first, then the latest message first, quiet rooms last.
+  // Order of the rooms: the latest message first, quiet rooms last.
   function byActivity(a, b) {
-    var unreadA = state.roomUnread[a.id] ? 1 : 0;
-    var unreadB = state.roomUnread[b.id] ? 1 : 0;
-    if (unreadA !== unreadB) return unreadB - unreadA;
-    var lastA = lastActivity(a);
-    var lastB = lastActivity(b);
-    if (lastA !== lastB) return lastA < lastB ? 1 : -1;
+    // Messages that came in while the page is open are newer than the ones it started with.
     var arrivedA = state.roomArrived[a.id] || 0;
     var arrivedB = state.roomArrived[b.id] || 0;
     if (arrivedA !== arrivedB) return arrivedB - arrivedA;
+    var lastA = lastActivity(a);
+    var lastB = lastActivity(b);
+    if (lastA !== lastB) return lastA < lastB ? 1 : -1;
     return data.breakout.rooms.indexOf(a) - data.breakout.rooms.indexOf(b);
   }
 
@@ -524,18 +496,16 @@
   // One room in the list: a divider with the room name, then its two latest messages.
   function roomGroup(room) {
     var messages = state.roomChats[room.id];
-    var unread = state.roomUnread[room.id] || 0;
     var group = el('li', 'app-rooms-group');
 
     var head = el('button', 'app-rooms-head');
     head.type = 'button';
     head.setAttribute('data-action', 'open-room');
     head.setAttribute('data-room', room.id);
-    head.setAttribute('aria-label', 'Open ' + room.name + ' chat' + (unread ? ', ' + unread + ' unread messages' : ''));
+    head.setAttribute('aria-label', 'Open ' + room.name + ' chat');
     head.appendChild(el('span', 'app-rooms-name', room.name));
     head.appendChild(el('span', 'app-rooms-meta', membersOf(room).length + ' people'));
     head.appendChild(el('span', 'app-rooms-line'));
-    if (unread) head.appendChild(el('span', 'app-count', String(unread)));
     head.appendChild(icon('chevron-right', '16'));
     group.appendChild(head);
 
@@ -555,7 +525,7 @@
       item.appendChild(avatar(msg.from, 'sm'));
       var content = el('div', 'app-rooms-msg-body');
       var author = el('div', 'app-msg-author');
-      author.appendChild(el('span', '', person(msg.from).name));
+      author.appendChild(el('span', '', msg.from === ME ? 'You' : person(msg.from).name));
       author.appendChild(el('span', 'app-msg-time', msg.time));
       content.appendChild(author);
       content.appendChild(el('p', 'app-rooms-msg-text', msg.text));
@@ -566,7 +536,7 @@
     return group;
   }
 
-  // One room's full chat. The moderator reads it; to write they join the room.
+  // One room's full chat. The moderator reads it and can write to the room from here.
   function renderRoomChat(body) {
     var room = state.openRoom;
     var messages = state.roomChats[room.id];
@@ -593,32 +563,52 @@
     } else {
       var scroll = el('div', 'app-panel-scroll');
       var list = el('ul', 'app-chat-list');
+      list.id = 'room-chat-list';
       messages.forEach(function (msg, i) {
-        var firstNew = i === state.openRoomNewFrom;
-        if (firstNew) list.appendChild(el('li', 'app-chat-system', 'New'));
-        list.appendChild(messageNode(msg, firstNew ? null : messages[i - 1]));
+        list.appendChild(messageNode(msg, messages[i - 1]));
       });
       scroll.appendChild(list);
       body.appendChild(scroll);
-      scroll.scrollTop = scroll.scrollHeight;
     }
 
-    var foot = el('div', 'app-rooms-foot');
-    foot.appendChild(icon('visible'));
-    foot.appendChild(el('span', '', 'View only. Join ' + room.name + ' to send a message.'));
-    body.appendChild(foot);
+    body.appendChild(composer('Message ' + room.name, 'send-room-message'));
+    if (scroll) scroll.scrollTop = scroll.scrollHeight;
+  }
+
+  // A new message in a room's chat: from someone in the room, or from the moderator.
+  function addRoomMessage(roomId, msg) {
+    var messages = state.roomChats[roomId];
+    messages.push(msg);
+    state.roomArrivals += 1;
+    state.roomArrived[roomId] = state.roomArrivals;
+
+    if (!state.panelOpen || state.tab !== 'rooms') return;
+    if (!state.openRoom) { renderRoomList(); return; }
+    if (state.openRoom.id !== roomId) return;
+
+    var list = document.getElementById('room-chat-list');
+    if (list) {
+      list.appendChild(messageNode(msg, messages[messages.length - 2]));
+      list.parentNode.scrollTop = list.parentNode.scrollHeight;
+      return;
+    }
+    // First message in an empty room: draw the chat, keep what is being typed.
+    var input = document.querySelector('#panel-body .app-composer input');
+    var draft = input.value;
+    var focused = document.activeElement === input;
+    renderTab();
+    input = document.querySelector('#panel-body .app-composer input');
+    input.value = draft;
+    input.form.querySelector('button[type="submit"]').disabled = !draft.trim();
+    if (focused) input.focus();
   }
 
   function openRoomChat(id) {
     var room = roomById(id);
     if (!room) return;
-    var unread = state.roomUnread[id] || 0;
     state.openRoom = room;
-    state.openRoomNewFrom = unread ? state.roomChats[id].length - unread : -1;
-    state.roomUnread[id] = 0;
     setParam('room', id);
     renderTab();
-    syncRoomsUnread();
   }
 
   function closeRoomChat() {
@@ -634,31 +624,16 @@
 
     data.breakout.rooms.forEach(function (room) {
       state.roomChats[room.id] = room.chat.slice();
-      state.roomUnread[room.id] = data.moderator.unread[room.id] || 0;
     });
 
     // A link with tab=rooms&room=2 opens that room's chat directly.
     var linked = state.tab === 'rooms' && roomById(params.get('room'));
-    if (linked) {
-      var unread = state.roomUnread[linked.id];
-      state.openRoom = linked;
-      state.openRoomNewFrom = unread ? state.roomChats[linked.id].length - unread : -1;
-      state.roomUnread[linked.id] = 0;
-    }
+    if (linked) state.openRoom = linked;
 
     // Messages keep arriving in the rooms while the moderator is in the main room.
-    var arrivals = 0;
     data.moderator.incoming.forEach(function (entry) {
       setTimeout(function () {
-        state.roomChats[entry.room].push({ from: entry.from, time: entry.time, text: entry.text });
-        arrivals += 1;
-        state.roomArrived[entry.room] = arrivals;
-        var showing = state.panelOpen && state.tab === 'rooms';
-        var reading = showing && state.openRoom && state.openRoom.id === entry.room;
-        if (!reading) state.roomUnread[entry.room] += 1;
-        if (reading) renderTab();
-        else if (showing && !state.openRoom) renderRoomList();
-        syncRoomsUnread();
+        addRoomMessage(entry.room, { from: entry.from, time: entry.time, text: entry.text });
       }, entry.after * 1000);
     });
 
@@ -995,13 +970,18 @@
     var text = input.value.trim();
     if (!text) return;
 
-    if (form.getAttribute('data-action') === 'send-message') {
+    input.value = '';
+    form.querySelector('button[type="submit"]').disabled = true;
+
+    var action = form.getAttribute('data-action');
+    if (action === 'send-message') {
       addMessage({ from: ME, time: clockNow(), text: text });
+    } else if (action === 'send-room-message') {
+      // The moderator writes to a room from the main room.
+      addRoomMessage(state.openRoom.id, { from: ME, time: clockNow(), text: text });
     } else {
       DS.showToast({ type: 'success', message: 'Your question was sent to the moderators.' });
     }
-    input.value = '';
-    form.querySelector('button[type="submit"]').disabled = true;
   });
 
   /* ---------- start ---------- */
